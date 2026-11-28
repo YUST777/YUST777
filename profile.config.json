@@ -49,6 +49,13 @@
   ],
   "hackathons": [
     {
+      "place": 1,
+      "event": "GENOVATE",
+      "project": "Bataa.app",
+      "date": "Nov 2026",
+      "url": "https://yust.dev/blog/winning-1st-place-genovate-2026-bataa"
+    },
+    {
       "place": 2,
       "event": "GDG Delta",
       "project": "Sast.tech",
