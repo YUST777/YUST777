@@ -17,9 +17,9 @@
 </p>
 
 <p align="center">
-<img src="assets/cards/contributions.836ce06f.svg" width="100%" alt="4101 contributions in the last year" />
+<img src="assets/cards/contributions.a0d572c0.svg" width="100%" alt="4101 contributions in the last year" />
 </p>
 
 <p align="center">
-<a href="https://yust.dev"><img src="assets/cards/header.7169a000.svg" width="83%" alt="Nice to see you here. Find me on LinkedIn and X." /></a><a href="https://www.linkedin.com/in/yousefmsm1/"><img src="assets/cards/social-linkedin.973c124e.svg" width="8%" alt="LinkedIn" /></a><a href="https://x.com/YUST777"><img src="assets/cards/social-x.a946e887.svg" width="8%" alt="X" /></a>
+<a href="https://yust.dev"><img src="assets/cards/header.7169a000.svg" width="83%" alt="Nice to see you here. Find me on LinkedIn and X." /></a><a href="https://www.linkedin.com/in/yousefmsm1/"><img src="assets/cards/social-linkedin.973c124e.svg" width="8%" alt="LinkedIn" /></a><a href="https://x.com/yust_dev"><img src="assets/cards/social-x.a946e887.svg" width="8%" alt="X" /></a>
 </p>
