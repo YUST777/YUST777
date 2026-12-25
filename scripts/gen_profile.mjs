@@ -237,7 +237,7 @@ const hackathons = await draw(
     { alignItems: "center" },
     cfg.hackathons.map((hk) =>
       el({ width: 288, paddingLeft: 104, flexDirection: "column" }, [
-        title(21, C.white, hk.event),
+        title(21, C.white, hk.event, { whiteSpace: "nowrap" }),
         text(17, C.text, `${MEDAL[hk.place][0]} place, ${hk.project}`, { marginTop: 6 }),
       ]),
     ),

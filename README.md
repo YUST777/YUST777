@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-<a href="https://yust.dev/hacks"><img src="assets/cards/hackathons.ed1004cc.svg" width="100%" alt="Hackathons: 1st place at GENOVATE with Bataa.app; 2nd place at GDG Delta with Sast.tech; 3rd place at LuxSAI with Sast.tech; 3rd place at Innovation Summit with Zero Threat" /></a>
+<a href="https://yust.dev/hacks"><img src="assets/cards/hackathons.ef72fe66.svg" width="100%" alt="Hackathons: 1st place at GENOVATE with Bataa.app; 2nd place at GDG Delta with Sast.tech; 3rd place at LuxSAI with Sast.tech; 3rd place at Innovation Summit with Zero Threat" /></a>
 </p>
 
 <p align="center">
-<img src="assets/cards/contributions.b6de6688.svg" width="100%" alt="4107 contributions in the last year" />
+<img src="assets/cards/contributions.2f5cfe24.svg" width="100%" alt="4107 contributions in the last year" />
 </p>
 
 <p align="center">
