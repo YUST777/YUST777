@@ -4,7 +4,7 @@
   "tagline": "Full-stack developer, AI and cybersecurity",
   "site": {
     "url": "https://yust.dev",
-    "followersApi": "https://www.yust.dev/api/linkedin-followers"
+    "followersApi": "https://yust.dev/api/linkedin-followers"
   },
   "fullName": "Yousef Mohammed Salah",
   "greeting": "Nice to see you here",
