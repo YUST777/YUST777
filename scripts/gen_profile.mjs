@@ -1,11 +1,12 @@
 // Generates README.md and the SVG cards in assets/cards from profile.config.json plus live stats
 // (GitHub API and the yust.dev LinkedIn followers API).
-// The README is images only: the stats banner, one projects showcase image, and a footer row (greeting + social icons).
-// assets/showcase.png is built by scripts/make_showcase.py and is not regenerated here.
+// The README is images only: the banner, the stack, projects, hackathons, contributions and a footer row.
+// assets/scene is drawn by scripts/make_scene.mjs; assets/projects are the yust.dev link thumbnails.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import satori from "satori";
 import * as icons from "simple-icons";
+import { DUCK, SCENE } from "./scene_size.mjs";
 
 const cfg = JSON.parse(readFileSync("profile.config.json", "utf8"));
 const token = process.env.GITHUB_TOKEN;
@@ -84,34 +85,28 @@ const commits = await safe(
   null,
 );
 const stats = [
-  ["COMMITS", commits],
-  ["STARS", repos.reduce((n, r) => n + (r.stargazers_count || 0), 0)],
-  ["REPOS", user.public_repos],
-  ["GITHUB", user.followers],
-  ["LINKEDIN", linkedin],
+  ["Commits", commits],
+  ["Stars", repos.reduce((n, r) => n + (r.stargazers_count || 0), 0)],
+  ["Repos", user.public_repos],
+  ["GitHub followers", user.followers],
+  ["LinkedIn followers", linkedin],
 ];
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 // ---- theme (matches yust.dev) ----
-const C = { card: "#0c0c0c", line: "#252528", white: "#ffffff", text: "#a1a1aa", dim: "#71717a", faint: "#3f3f46", accent: "#60a5fa" };
+const C = { card: "#1a1a1a", line: "#303030", white: "#ffffff", text: "#a1a1aa", dim: "#8b8b93", accent: "#8ea7ad" };
 const OUT = "assets/cards";
 const font = (f) => readFileSync(`assets/fonts/${f}`);
 const fonts = [
-  { name: "Silkscreen", data: font("silkscreen-700.ttf"), weight: 700 },
-  { name: "Silkscreen", data: font("silkscreen-400.ttf"), weight: 400 },
-  { name: "GeistMono", data: font("GeistMono-Regular.ttf"), weight: 400 },
   { name: "Geist", data: font("Geist-Regular.ttf"), weight: 400 },
   { name: "Geist", data: font("Geist-SemiBold.ttf"), weight: 600 },
 ];
 const el = (style, children = "") => ({ type: "div", props: { style: { display: "flex", ...style }, children } });
 const card = (style, children) =>
   el({ width: "100%", height: "100%", background: C.card, border: `1px solid ${C.line}`, borderRadius: 18, ...style }, children);
-const blink = (svg) =>
-  svg.replace(
-    new RegExp(`(<rect[^>]*fill="${C.accent}"[^>]*)\\/>`),
-    '$1><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1.1s" repeatCount="indefinite"/></rect>',
-  );
+const text = (size, color, value, extra = {}) => el({ fontFamily: "Geist", fontSize: size, color, ...extra }, value);
+const title = (size, color, value, extra = {}) => text(size, color, value, { fontWeight: 600, letterSpacing: -size / 50, ...extra });
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -131,12 +126,10 @@ const header = await draw(
   1245,
   ROW_H,
   card({ alignItems: "center", padding: "0 44px" }, [
-    el({ fontFamily: "Silkscreen", fontWeight: 700, fontSize: 40, color: C.white, letterSpacing: 2 }, cfg.name),
-    el({ width: 8, height: 40, background: C.accent, marginLeft: 10 }),
+    title(42, C.white, cfg.name),
     el({ width: 1, height: 44, background: C.line, margin: "0 32px" }),
-    el({ fontFamily: "GeistMono", fontSize: 30, color: C.white }, cfg.greeting),
+    text(30, C.text, cfg.greeting),
   ]),
-  blink,
 );
 
 const ICONS = {
@@ -154,56 +147,40 @@ for (const s of cfg.social) {
       ROW_H,
       ROW_H,
       card({ alignItems: "center", justifyContent: "center" }, [
-        { type: "img", props: { src: iconSrc(s.icon, s.icon === "linkedin" ? C.accent : C.white), width: 52, height: 52 } },
+        { type: "img", props: { src: iconSrc(s.icon, C.white), width: 52, height: 52 } },
       ]),
     ),
   );
 }
 
-const pixel = (size, color, text, extra = {}) =>
-  el({ fontFamily: "Silkscreen", fontWeight: 700, fontSize: size, color, ...extra }, text);
-const mono = (size, color, text, extra = {}) => el({ fontFamily: "GeistMono", fontSize: size, color, ...extra }, text);
-// Near-identical to the accent so it can be told apart from the cursor in the SVG output.
-const LIVE_DOT = "#60a5fb";
-const pulse = (svg) =>
-  svg.replace(
-    /<(rect|path)([^>]*fill="#60a5fb"[^>]*)\/>/,
-    '<$1$2><animate attributeName="opacity" values="1;.25;1" dur="2s" repeatCount="indefinite"/></$1>',
-  );
+// A strip of frames side by side, played by sliding it one frame at a time behind a window.
+const strip = (file, id, { x, y, w, h, frames, fps, dot }) =>
+  `<style>.${id}{image-rendering:pixelated;animation:${id} ${frames / fps}s steps(${frames}) infinite}@keyframes ${id}{to{transform:translateX(-${w * frames}px)}}@media(prefers-reduced-motion:reduce){.${id}{animation:none}}</style>` +
+  `<svg x="${x}" y="${y}" width="${w * dot}" height="${h * dot}" viewBox="0 0 ${w} ${h}"><image class="${id}" width="${w * frames}" height="${h}" href="data:image/png;base64,${readFileSync(file).toString("base64")}"/></svg>`;
+const HERO = { w: 1200, h: 500, scene: SCENE.rows * SCENE.dot };
+const DUCK_CELL = 21;
 const hero = await draw(
   "hero",
-  1200,
-  460,
-  card({ flexDirection: "column", justifyContent: "space-between", padding: "44px 64px 40px" }, [
-    el({ justifyContent: "space-between", alignItems: "center" }, [
-      mono(20, C.dim, `~/${host(cfg.site.url)}`),
-      el({ alignItems: "center" }, [
-        el({ width: 10, height: 10, borderRadius: 999, background: LIVE_DOT, marginRight: 12 }),
-        mono(20, C.dim, cfg.location),
-      ]),
-    ]),
-    el({ flexDirection: "column" }, [
-      el({ alignItems: "center" }, [
-        pixel(84, C.white, cfg.name, { letterSpacing: 2 }),
-        el({ width: 14, height: 76, background: C.accent, marginLeft: 18 }),
-      ]),
-      el({ marginTop: 18, alignItems: "center" }, [
-        mono(24, C.white, cfg.fullName),
-        mono(24, C.faint, "/", { margin: "0 16px" }),
-        mono(24, C.text, cfg.tagline),
-      ]),
+  HERO.w,
+  HERO.h,
+  card({ background: "transparent", flexDirection: "column", justifyContent: "space-between" }, [
+    el({ flexDirection: "column", justifyContent: "flex-end", height: HERO.scene, padding: "0 56px 52px" }, [
+      title(64, C.white, cfg.fullName),
+      text(26, "#c4c4cc", cfg.tagline, { marginTop: 14 }),
     ]),
     el(
-      { borderTop: `1px solid ${C.line}`, paddingTop: 30, justifyContent: "space-between" },
-      stats.map(([label, n]) =>
-        el({ flexDirection: "column" }, [
-          pixel(40, C.white, fmt(n)),
-          pixel(14, C.dim, label, { fontWeight: 400, marginTop: 12, letterSpacing: 1 }),
-        ]),
-      ),
+      { height: HERO.h - HERO.scene, borderTop: `1px solid ${C.line}`, padding: "0 56px", alignItems: "center", justifyContent: "space-between" },
+      stats.map(([label, n]) => el({ flexDirection: "column" }, [title(34, C.white, fmt(n)), text(18, C.dim, label, { marginTop: 6 })])),
     ),
   ]),
-  (svg) => pulse(blink(svg)),
+  (svg) =>
+    svg.replace(
+      /(<svg[^>]*>)/,
+      `$1<defs><clipPath id="round"><rect width="${HERO.w}" height="${HERO.h}" rx="18"/></clipPath></defs><g clip-path="url(#round)"><rect width="${HERO.w}" height="${HERO.h}" fill="${C.card}"/>` +
+        strip("assets/scene/nile.png", "nile", { x: 0, y: 0, w: SCENE.cols, h: SCENE.rows, ...SCENE }) +
+        strip("assets/scene/duck.png", "duck", { x: 1000, y: HERO.scene - DUCK_CELL * DUCK.dot, w: DUCK_CELL, h: DUCK_CELL, ...DUCK }) +
+        "</g>",
+    ),
 );
 
 // Stack strip: monochrome logos only.
@@ -231,51 +208,51 @@ const stack = await draw(
 );
 
 // Hackathon chips: one image per win so each links to its blog post. Widths must add to < 100% in one row.
-// Trophy is the PixelTrophy SVG from yust.dev (src/routes/_main/hacks.tsx), colored by place.
-const MEDAL = { 1: ["#FFD700", "1st"], 2: ["#C0C0C0", "2nd"], 3: ["#CD7F32", "3rd"] };
-const trophy = (color) =>
-  `data:image/svg+xml;base64,${Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 8" shape-rendering="crispEdges"><path fill="${color}" d="M1 0h5v1H1z M0 1h7v2H0z M1 3h5v1H1z M2 4h3v1H2z M3 5h1v1H3z M2 6h3v1H2z M1 7h5v1H1z"/></svg>`,
-  ).toString("base64")}`;
-// Trophy pixels (7x8 grid, same shape as PixelTrophy), built bottom-up then cleared, on a loop.
-const TROPHY_ROWS = [[1, 5], [0, 6], [0, 6], [1, 5], [2, 4], [3, 3], [2, 4], [1, 5]];
-const animatedTrophy = (svg) =>
-  svg.replace(/<image[^>]*?x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*href="data:image\/svg\+xml;base64,([^"]+)"[^>]*\/>/g, (tag, x, y, w, h, b64) => {
-    const color = Buffer.from(b64, "base64").toString().match(/fill="(#[0-9A-Fa-f]{6})"/)?.[1];
-    if (!color) return tag;
-    let i = 0;
-    const px = [];
-    for (let r = 7; r >= 0; r--)
-      for (let c = TROPHY_ROWS[r][0]; c <= TROPHY_ROWS[r][1]; c++)
-        px.push(`<rect class="px" x="${c}" y="${r}" width="1" height="1" fill="${color}" style="animation-delay:${(i++ * 0.05).toFixed(2)}s"/>`);
-    return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 7 8" shape-rendering="crispEdges">${px.join("")}</svg>`;
-  }).replace(/(<svg[^>]*>)/, `$1<style>.px{opacity:0;animation:build 6s ease-out infinite}@keyframes build{0%{opacity:0}4%{opacity:1}80%{opacity:1}90%,100%{opacity:0}}</style>`);
+// The cup and its metals are the ones on yust.dev/hacks (src/components/trophy.ts).
+const MEDAL = {
+  1: ["1st", { H: "#fff3b0", W: "#fffbe6", M: "#ffd21f", S: "#f0a30a", D: "#b8690b" }],
+  2: ["2nd", { H: "#ffffff", W: "#ffffff", M: "#cfd6de", S: "#9aa5b3", D: "#687282" }],
+  3: ["3rd", { H: "#ffd9b0", W: "#ffeedd", M: "#dd8a45", S: "#b3602a", D: "#7c3d1a" }],
+};
+const CUP = ["..HHHHHHHH..", "MMMWMMMSSDDD", "M.MWMMMSSD.D", "M.MWMMMSSD.D", "MMMWMMMSSDDD", "..MMWMMSSD..", "...MWMSSD...", "....MMSD....", ".....MD.....", ".....MD.....", "...MMMSSD...", "..HMMMMSSD.."];
+// A shine crosses each cup in turn
+const cup = (metal, x, y, size, order) => {
+  const px = [];
+  CUP.forEach((row, r) =>
+    [...row].forEach((k, c) => {
+      if (k === ".") return;
+      px.push(`<rect x="${c}" y="${r}" width="1.02" height="1.02" fill="${metal[k]}"/>`);
+      px.push(`<rect class="shine" x="${c}" y="${r}" width="1.02" height="1.02" fill="#fff" style="animation-delay:${(order * 0.5 + (c + r) * 0.05).toFixed(2)}s"/>`);
+    }),
+  );
+  return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 12 12" shape-rendering="crispEdges">${px.join("")}</svg>`;
+};
 
 // All wins in one card (separate chips looked like mismatched widgets side by side).
 const hackathons = await draw(
   "hackathons",
   1200,
   150,
-  card({ alignItems: "center", justifyContent: "space-around", padding: "0 32px" }, [
-    ...cfg.hackathons.map((hk) => {
-      const [color, label] = MEDAL[hk.place];
-      return el({ alignItems: "center" }, [
-        { type: "img", props: { src: trophy(color), width: 42, height: 48, style: { marginRight: 22, flexShrink: 0 } } },
-        el({ flexDirection: "column" }, [
-          el({ fontFamily: "Geist", fontWeight: 600, fontSize: 25, color: C.white }, hk.event),
-          el({ fontFamily: "Geist", fontSize: 17, color: C.text, marginTop: 6 }, [
-            el({ color, fontWeight: 600, marginRight: 8 }, `${label} place`),
-            `· ${hk.project}`,
-          ]),
-        ]),
-      ]);
-    }),
-  ]),
-  animatedTrophy,
+  card(
+    { alignItems: "center" },
+    cfg.hackathons.map((hk) =>
+      el({ width: 288, paddingLeft: 104, flexDirection: "column" }, [
+        title(21, C.white, hk.event),
+        text(17, C.text, `${MEDAL[hk.place][0]} place, ${hk.project}`, { marginTop: 6 }),
+      ]),
+    ),
+  ),
+  (svg) =>
+    svg.replace(
+      /<\/svg>$/,
+      `<style>.shine{opacity:0;animation:shine 6s linear infinite}@keyframes shine{0%,6%,100%{opacity:0}3%{opacity:.75}}@media(prefers-reduced-motion:reduce){.shine{animation:none}}</style>${cfg.hackathons
+        .map((hk, i) => cup(MEDAL[hk.place][1], 32 + i * 288, 49, 52, i))
+        .join("")}</svg>`,
+    ),
 );
 
-// Contribution heatmap in the site's blue instead of GitHub green.
-const LEVEL = { NONE: "#18181b", FIRST_QUARTILE: "#1e3a8a", SECOND_QUARTILE: "#2563eb", THIRD_QUARTILE: "#3b82f6", FOURTH_QUARTILE: "#93c5fd" };
+// Contribution heatmap in the night Nile tones instead of GitHub green.
+const LEVEL = { NONE: "#262626", FIRST_QUARTILE: "#304550", SECOND_QUARTILE: "#45606c", THIRD_QUARTILE: "#8ea7ad", FOURTH_QUARTILE: "#dfeaeb" };
 let contrib = null;
 if (calendar) {
   const weeks = calendar.weeks.slice(-53);
@@ -291,11 +268,11 @@ if (calendar) {
     w.contributionDays.forEach((d, di) => {
       const x = (PADX + wi * STEP_X).toFixed(1);
       const y = (TOP + (di + offset) * STEP_Y).toFixed(1);
-      cells.push(`<rect class="c" x="${x}" y="${y}" width="${CELL}" height="${CELL}" rx="4" fill="${LEVEL[d.contributionLevel]}" style="animation-delay:${(wi * 0.03 + di * 0.02).toFixed(2)}s"/>`);
+      cells.push(`<rect class="c" x="${x}" y="${y}" width="${CELL}" height="${CELL}" rx="2" fill="${LEVEL[d.contributionLevel]}" style="animation-delay:${(wi * 0.03 + di * 0.02).toFixed(2)}s"/>`);
     });
   });
-  // cells pop in left to right on load, then a wave sweeps across every 5s so there is motion whenever it is seen
-  const style = `<style>.c{opacity:0;transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.3,1.6,.5,1) forwards,wave 5s ease-in-out 2.2s infinite}@keyframes pop{0%{opacity:0;transform:scale(.3)}100%{opacity:1;transform:scale(1)}}@keyframes wave{0%,14%,100%{opacity:1;transform:scale(1)}6%{opacity:.35;transform:scale(.72)}}</style>`;
+  // A wave sweeps across every 5s. Cells start visible, so the grid is never blank.
+  const style = `<style>.c{transform-box:fill-box;transform-origin:center;animation:wave 5s ease-in-out 1s infinite}@keyframes wave{0%,14%,100%{opacity:1;transform:scale(1)}6%{opacity:.35;transform:scale(.72)}}@media(prefers-reduced-motion:reduce){.c{animation:none}}</style>`;
   contrib = await draw(
     "contributions",
     1200,
@@ -303,13 +280,13 @@ if (calendar) {
     card({ flexDirection: "column", padding: `40px ${PADX}px` }, [
       el({ height: 40, justifyContent: "space-between", alignItems: "center" }, [
         el({ alignItems: "baseline" }, [
-          pixel(30, C.white, calendar.totalContributions.toLocaleString("en-US")),
-          mono(18, C.dim, "contributions in the last year", { marginLeft: 16 }),
+          title(32, C.white, calendar.totalContributions.toLocaleString("en-US")),
+          text(20, C.dim, "contributions in the last year", { marginLeft: 16 }),
         ]),
         el({ alignItems: "center" }, [
-          mono(15, C.dim, "less", { marginRight: 8 }),
-          ...Object.values(LEVEL).map((c) => el({ width: 13, height: 13, borderRadius: 3, background: c, marginRight: 4 })),
-          mono(15, C.dim, "more", { marginLeft: 4 }),
+          text(16, C.dim, "less", { marginRight: 8 }),
+          ...Object.values(LEVEL).map((c) => el({ width: 13, height: 13, borderRadius: 2, background: c, marginRight: 4 })),
+          text(16, C.dim, "more", { marginLeft: 4 }),
         ]),
       ]),
     ]),
@@ -328,17 +305,12 @@ const md = [
   "",
   ...block([img(hero, `${cfg.fullName}, ${cfg.tagline}. ${stats.map(([l, n]) => `${fmt(n)} ${l.toLowerCase()}`).join(", ")}`)]),
   ...block([img(stack, `Stack: ${cfg.stack.map((k) => icons[k].title).join(", ")}`)]),
-  // Three equal-height cards in one row, no float and no whitespace between them, so they scale together
-  // at any width. Widths are the images' share of 536+536+520 px (gap baked into the first two).
-  ...block([
-    [cfg.projects[1], cfg.projects[2], cfg.projects[0]]
-      .map((p, i) => link(p.url, img(p.image, p.alt, `width="${["33.67%", "33.67%", "32.66%"][i]}"`)))
-      .join(""),
-  ]),
+  // Two per row, no whitespace between them or they stop fitting side by side
+  ...block([cfg.projects.map((p) => link(p.url, img(p.image, p.alt, 'width="50%"'))).join("")]),
   ...block([
     link(
       `${cfg.site.url}/hacks`,
-      img(hackathons, `Hackathons: ${cfg.hackathons.map((hk) => `${MEDAL[hk.place][1]} place at ${hk.event} with ${hk.project}`).join("; ")}`),
+      img(hackathons, `Hackathons: ${cfg.hackathons.map((hk) => `${MEDAL[hk.place][0]} place at ${hk.event} with ${hk.project}`).join("; ")}`),
     ),
   ]),
   ...(contrib ? block([img(contrib, `${calendar.totalContributions} contributions in the last year`)]) : []),
