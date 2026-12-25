@@ -24,22 +24,22 @@
     {
       "image": "assets/projects/bataa.webp",
       "url": "https://yust.dev/projects/bataa",
-      "alt": "Bataa: learn to code five minutes a day, with a duck"
+      "alt": "Bataa: Learn to code five minutes a day, with a duck. Won GENOVATE 2026."
     },
     {
-      "image": "assets/projects/verdict-run.webp",
-      "url": "https://yust.dev/projects/verdict-run",
-      "alt": "Verdict: competitive programming platform"
+      "image": "assets/projects/stop-unwrapping-me.webp",
+      "url": "https://yust.dev/projects/stop-unwrapping-me",
+      "alt": "Stop Unwrapping Me! Unwrap a million layers while the present begs you to stop."
     },
     {
       "image": "assets/projects/sast-tech.webp",
       "url": "https://yust.dev/projects/sast-tech",
-      "alt": "Sast: autonomous AI security agent"
+      "alt": "Sast: An AI agent that finds holes in your web app, fixes them and proves it."
     },
     {
       "image": "assets/projects/icpc-hue.webp",
       "url": "https://yust.dev/projects/icpc-hue",
-      "alt": "ICPCHUE: sandboxed online judge for Horus University"
+      "alt": "ICPCHUE: Where Horus University trains for ICPC. 300+ students so far."
     }
   ],
   "stack": [
